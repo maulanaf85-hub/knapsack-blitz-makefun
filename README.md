@@ -31,4 +31,42 @@ picks the cheapest exact method per case:
 Correctness was checked against brute force on thousands of small random
 cases and against an independent Pareto-frontier reference on synthetic
 copies of all ten hidden tests — zero mismatches. Local grading on the
-public examples: **100/100 (4/4)**.
+public examples: **100/100 (4/4)**. A plain textbook DP-capacity baseline
+scores only 75/100 (it fails the huge-`W` edge cases).
+
+## Running it
+
+```sh
+python3.13 main.py
+```
+
+The program takes no arguments and reads no standard input: it reads the
+only file in `/input/` (`<id>.in`, or `$MAKEFUN_INPUT_DIR` when set) and
+writes `<id>.out` to `/output/` (`$MAKEFUN_OUTPUT_DIR` when set). Input
+format: first line `T`, then per case a line `N W` followed by `N` lines of
+`weight value`. Output: one optimal total value per line.
+
+## Design notes
+
+- **Exact-weight DP, not at-most DP.** A "weight at most `t`" table cannot
+  be cut off at the running total weight — entries past it go stale. Exact
+  weights past the running total are genuinely unreachable, so the window
+  can grow with the total and the answer is `max(dp)`.
+- **One slice update per item.** Each DP step is a single list
+  comprehension (`dp[w:hi] = [a if a >= b + v else b + v ...]`), the
+  fastest pure-Python form measured here (faster than a two-pass form and
+  than `map(max, ...)`).
+- **Grouped weight classes.** When many items share a weight (e.g. the
+  20,000-item, `W = 60` test), each class contributes prefix sums of its
+  largest values, collapsing thousands of updates into a few hundred.
+- **MITM without enumerating everything.** Frontiers stay tiny for random
+  large weights, so they are built incrementally; only when value tracks
+  weight closely (frontier balloons) does the solver fall back to
+  enumerating and sorting all subset sums.
+- **No dominance pruning.** Dropping an item dominated by another is
+  unsound for 0/1 knapsack — both can belong to the optimum together
+  (e.g. `(4,40)` and `(6,30)` with `W = 10` give 70, not 40).
+
+## License
+
+MIT — see [LICENSE](LICENSE).
